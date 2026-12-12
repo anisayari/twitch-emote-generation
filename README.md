@@ -17,8 +17,32 @@ python -m unittest -v test_index_emotes
 The optional output path must be new. Each JSON line records the archive,
 member, string ID, dimensions, SHA-256, label, match state and duplicate flags.
 Look up only the desired member with `zipfile.ZipFile.open`. The checker reads
-ZIP entries to validate the CRC and verifies PNG signatures and dimensions.
-It does not fully decode pixels.
+ZIP entries to validate the CRC and checks PNG signatures, dimensions, chunk
+boundaries, checksums, image data presence and the end marker. It does not
+decode pixel values. Manifest publication uses a temporary file and an
+exclusive hard link on the destination filesystem. A failure leaves any
+existing manifest intact.
+
+## Keep related examples together
+
+`group_id` is the smallest SHA-256 digest in a connected group. Two records
+belong to the same group when they share an ID, a content digest, or any chain
+of these links. For example, two versions of an emote and copies of either
+version under another ID stay together. `group_size` counts all members.
+`conflicting_labels` flags a group containing several nonempty labels. Review
+those groups before using them in supervised training.
+
+This example creates a reproducible partition.
+
+```sh
+python index_emotes.py --manifest split.jsonl --validation-percent 20 --seed 42
+```
+
+The optional `partition` field assigns entire groups to `train` or `validation`
+using a hash of the seed and group ID. The percentage is a target probability
+per group. The result can differ from 20% of rows, especially for small or
+uneven groups. Inspect the reported counts and label balance. Rebuild the
+manifest after changing archives, as new links can merge groups.
 
 ## Snapshot
 
